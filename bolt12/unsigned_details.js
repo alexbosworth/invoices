@@ -4,7 +4,7 @@ const merkleRoot = require('./merkle_root');
 const recordRange = require('./record_range');
 const taggedHash = require('./tagged_hash');
 
-const fieldName = 'signature';
+const defaultField = 'signature';
 const {isArray} = Array;
 const isSignature = type => recordRange({type}).range === 'signature';
 const isString = n => typeof n === 'string';
@@ -17,6 +17,7 @@ const utf8AsHex = utf8 => Buffer.from(utf8, 'utf8').toString('hex');
   that is signed is the tagged hash of the Merkle root of the records.
 
   {
+    [field]: <Signature Field Name String>
     message: <TLV Stream Message Name String>
     records: [{
       type: <Record Type Number String>
@@ -35,7 +36,11 @@ const utf8AsHex = utf8 => Buffer.from(utf8, 'utf8').toString('hex');
     tag: <Signature Tag String>
   }
 */
-module.exports = ({message, records}) => {
+module.exports = ({field, message, records}) => {
+  if (field !== undefined && (!field || !isString(field))) {
+    throw new Error('ExpectedSignatureFieldNameToDeriveUnsignedDetails');
+  }
+
   if (!message || !isString(message)) {
     throw new Error('ExpectedMessageNameToDeriveUnsignedDetails');
   }
@@ -57,7 +62,7 @@ module.exports = ({message, records}) => {
 
   const {root} = merkleRoot({records: unsigned});
 
-  const tag = `${tagPrefix}${message}${fieldName}`;
+  const tag = `${tagPrefix}${message}${field || defaultField}`;
 
   return {
     root,

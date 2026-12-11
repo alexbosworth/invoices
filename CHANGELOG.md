@@ -1,5 +1,15 @@
 # Versions
 
+## 6.4.0
+
+- `createPaidInvoiceProof`: Add method to create a proof of invoice payment
+    that reveals only chosen invoice fields
+- `parsePaidInvoiceProof`: Add method to parse and verify a proof of invoice
+    payment
+- `parsePaymentRequest`: Use an explicit zero expiry or CLTV delta rather
+    than the defaults
+- `signPaidInvoiceProof`: Add method to sign a proof of invoice payment
+
 ## 6.3.6
 
 - `createSignedRequest` and `createUnsignedRequest`: Reject requests longer

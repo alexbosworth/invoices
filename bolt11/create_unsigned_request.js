@@ -57,7 +57,7 @@ const tokensAsMtokens = n => !n ? '0' : (BigInt(n) * BigInt(1e3)).toString();
     [description_hash]: <Description Hash Hex String>
     [destination]: <Public Key String>
     [expires_at]: <ISO 8601 Date String>
-    features: [{
+    [features]: [{
       bit: <BOLT 09 Feature Bit Number>
     }]
     id: <Preimage SHA256 Hash Hex String>
@@ -101,6 +101,7 @@ const tokensAsMtokens = n => !n ? '0' : (BigInt(n) * BigInt(1e3)).toString();
 module.exports = args => {
   const cltvDelta = args.cltv_delta;
 
+  // Zero is refused on purpose: parse reads one, but it is unsafe to write
   if (cltvDelta !== undefined && !isPositiveSafeInteger(cltvDelta)) {
     throw new Error('ExpectedValidCltvDeltaToEncodePaymentRequest');
   }
@@ -214,7 +215,7 @@ module.exports = args => {
   const expirySeconds = args.expires_at === undefined ?
     undefined : floor(parse(args.expires_at) / msPerSec) - createdAt;
 
-  // The expiry is encoded as seconds after the creation date, zero is expired
+  // Zero is refused on purpose: parse reads one, but it is already expired
   if (expirySeconds !== undefined && expirySeconds <= 0) {
     throw new Error('ExpectedExpiresAtAfterCreatedAtToEncodePaymentRequest');
   }

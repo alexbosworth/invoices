@@ -50,6 +50,11 @@ const expected = {
 
 const tests = [
   {
+    args: {records, field: '', message: 'invoice_request'},
+    description: 'A signature field name is a name',
+    error: 'ExpectedSignatureFieldNameToDeriveUnsignedDetails',
+  },
+  {
     args: {records},
     description: 'A message name is required',
     error: 'ExpectedMessageNameToDeriveUnsignedDetails',
@@ -104,6 +109,25 @@ tests.forEach(({args, description, error, expected}) => {
     } else {
       strictSame(unsignedDetails(args), expected, 'Got expected result');
     }
+
+    return end();
+  });
+});
+
+// Payer proofs are signed by the payer id in the proof signature field
+proofVectors.valid_vectors.forEach(({name, result, working}) => {
+  return test(`Payer proof signing details: ${name}`, (t, end) => {
+    const details = unsignedDetails({
+      field: 'proof_signature',
+      message: 'payer_proof',
+      records: result.proof_fields.map(n => ({
+        type: n.type.toString(),
+        value: n.hex,
+      })),
+    });
+
+    strictSame(details.root, working.proof_merkle_root, 'Got proof root');
+    strictSame(details.tag, 'lightningpayer_proofproof_signature', 'Got tag');
 
     return end();
   });

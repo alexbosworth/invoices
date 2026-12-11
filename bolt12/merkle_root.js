@@ -1,19 +1,13 @@
-const {encodeBigSize} = require('bolt01');
 const {encodeTlvRecord} = require('bolt01');
 
+const branchHash = require('./branch_hash');
+const leafHashes = require('./leaf_hashes');
 const recordRange = require('./record_range');
-const taggedHash = require('./tagged_hash');
 
-const branchTag = Buffer.from('LnBranch', 'utf8').toString('hex');
-const bufferAsHex = buffer => buffer.toString('hex');
-const {compare} = Buffer;
-const {concat} = Buffer;
-const hexAsBuffer = hex => Buffer.from(hex, 'hex');
+const branch = (a, b) => branchHash({hashes: [a, b]}).hash;
 const {isArray} = Array;
 const isSignature = type => recordRange({type}).range === 'signature';
 const isString = n => typeof n === 'string';
-const leafTag = Buffer.from('LnLeaf', 'utf8').toString('hex');
-const nonceTag = Buffer.from('LnNonce', 'utf8').toString('hex');
 const pairSize = 2;
 const sortByType = (a, b) => BigInt(a.type) < BigInt(b.type) ? -1 : 1;
 
@@ -58,36 +52,13 @@ module.exports = ({records}) => {
     throw new Error('ExpectedNonSignatureRecordsToCalculateMerkleRoot');
   }
 
-  const encoded = signed.map(({type, value}) => {
-    return encodeTlvRecord({type, value}).encoded;
-  });
-
   // The nonce tag commits to the numerically first record in the stream
-  const [first] = encoded;
+  const first = encodeTlvRecord(signed[Number()]).encoded;
 
-  // The lesser hash goes before the greater hash when hashing a branch
-  const branch = (a, b) => {
-    const hashes = [hexAsBuffer(a), hexAsBuffer(b)];
+  const leaves = signed.map(record => {
+    const {leaf, nonce} = leafHashes({first, record});
 
-    const [lesser, greater] = hashes.sort(compare);
-
-    const {hash} = taggedHash({
-      data: bufferAsHex(concat([lesser, greater])),
-      tag: branchTag,
-    });
-
-    return hash;
-  };
-
-  const leaves = signed.map((record, i) => {
-    const leaf = taggedHash({data: encoded[i], tag: leafTag}).hash;
-
-    const {hash} = taggedHash({
-      data: encodeBigSize({number: record.type}).encoded,
-      tag: `${nonceTag}${first}`,
-    });
-
-    return branch(leaf, hash);
+    return branch(leaf, nonce);
   });
 
   // Combine pairs of adjacent nodes until there is only a single root node

@@ -7,7 +7,8 @@ const {keys} = Object;
 
   Offer fields are copied into invoice requests, which are copied into
   invoices, so each form has a distinct range of types, plus an experimental
-  range. Signature elements are excluded from the signed Merkle tree.
+  range. Signature elements are excluded from the signed Merkle tree. Payer
+  proofs have their own fields after the signature elements.
 
   {
     type: <TLV Record Type Number String>

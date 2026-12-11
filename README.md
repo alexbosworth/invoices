@@ -1,7 +1,11 @@
 # Invoices
 
 Utility methods for Lightning Network invoices: creating, signing and parsing
-BOLT 11 payment requests and BOLT 12 offers, invoice requests and invoices.
+BOLT 11 payment requests and BOLT 12 offers, invoice requests, invoices and
+paid invoice proofs.
+
+A paid invoice proof, called a payer proof in BOLT 12, shows that you paid a
+BOLT 12 invoice, revealing only the invoice fields that you choose.
 
 ## Methods
 
@@ -152,6 +156,52 @@ const {offer} = createOffer({
   issuer_id: nodePublicKey,
   mtokens: '250000',
 });
+```
+
+### createPaidInvoiceProof
+
+Create a BOLT 12 paid invoice proof
+
+Either `encoded` or `invoice` is required
+
+The proof always reveals the payer id, payment hash, invoice node id and
+invoice features. Other invoice fields are hidden unless named in `reveal`:
+bip353_name, created_at, description, issuer, mtokens, payer_note, quantity
+
+`note` is an optional annotation on the proof, such as a challenge to answer
+
+    {
+      [encoded]: <Invoice TLV Stream Hex String>
+      [invoice]: <BOLT 12 Invoice String>
+      [note]: <Proof Note String>
+      preimage: <Payment Preimage Hex String>
+      [reveal]: [<Invoice Field Name String>]
+    }
+
+    @throws
+    <Error>
+
+    @returns
+    {
+      encoded: <Unsigned Paid Invoice Proof TLV Stream Hex String>
+      hash: <Tagged Merkle Root Hash To Sign Hex String>
+      revealed: [<Revealed Invoice Field Name String>]
+      root: <Merkle Root Hash Hex String>
+      tag: <Signature Tag String>
+    }
+
+Example:
+
+```node
+const {createPaidInvoiceProof} = require('invoices');
+
+// Prove payment of an invoice, revealing the amount and description
+const {encoded, hash, root, tag} = createPaidInvoiceProof({
+  invoice: paidBolt12InvoiceString,
+  preimage: paymentPreimage,
+  reveal: ['description', 'mtokens'],
+});
+// Use signPaidInvoiceProof with the payer key to complete the proof
 ```
 
 ### createSignedInvoice
@@ -426,7 +476,7 @@ Omit `cltv_delta` to use the BOLT 11 default of 18 blocks.
       [description_hash]: <Description Hash Hex String>
       [destination]: <Public Key String>
       [expires_at]: <ISO 8601 Date String>
-      features: [{
+      [features]: [{
         bit: <BOLT 09 Feature Bit Number>
       }]
       id: <Preimage SHA256 Hash Hex String>
@@ -698,6 +748,73 @@ const {parseOffer} = require('invoices');
 const offerDetails = parseOffer({offer: 'lno1...'});
 ```
 
+### parsePaidInvoiceProof
+
+Parse a BOLT 12 paid invoice proof into its component data
+
+Either `encoded` or `proof` is required
+
+The proof is checked to be for an invoice signed by the invoice node, paid
+with the included preimage, and signed by the invoice request payer id
+
+`revealed` names the invoice fields that the proof reveals
+
+`other_records` are revealed invoice records without a name, like paths
+
+`other_proof_records` are unknown proof records, signed by the payer
+
+    {
+      [encoded]: <Paid Invoice Proof TLV Stream Hex String>
+      [proof]: <BOLT 12 Paid Invoice Proof String>
+    }
+
+    @throws
+    <Error>
+
+    @returns
+    {
+      [bip353_name]: <BIP 353 Human Readable Name String>
+      [created_at]: <Invoice Creation Date ISO 8601 String>
+      [description]: <Offer Description String>
+      encoded: <Paid Invoice Proof TLV Stream Hex String>
+      features: [{
+        bit: <BOLT 09 Feature Bit Number>
+        is_required: <Feature Support is Required To Pay Bool>
+        type: <Feature Type String>
+      }]
+      id: <Payment Hash Hex String>
+      [issuer]: <Offer Issuer Identifier String>
+      [mtokens]: <Invoice Amount Millitokens String>
+      node_id: <Invoice Node Public Key Hex String>
+      [note]: <Proof Note String>
+      other_records: [{
+        type: <Invoice Record Type Number String>
+        value: <Invoice Record Value Hex String>
+      }]
+      other_proof_records: [{
+        type: <Proof Record Type Number String>
+        value: <Proof Record Value Hex String>
+      }]
+      payer_id: <Payer Public Key Hex String>
+      [payer_note]: <Payer Note String>
+      preimage: <Payment Preimage Hex String>
+      proof: <BOLT 12 Paid Invoice Proof String>
+      [quantity]: <Requested Quantity Number>
+      revealed: [<Revealed Invoice Field Name String>]
+      [safe_tokens]: <Invoice Amount Tokens Rounded Up Number>
+      signature: <Invoice Node Id BIP 340 Signature Hex String>
+      [tokens]: <Invoice Amount Tokens Rounded Down Number>
+    }
+
+Example:
+
+```node
+const {parsePaidInvoiceProof} = require('invoices');
+
+// Decoded details of the paid invoice proof
+const {id, payer_id, revealed} = parsePaidInvoiceProof({proof: 'lnp1...'});
+```
+
 ### parsePaymentRequest
 
 Parse a BOLT 11 payment request into its component data
@@ -770,4 +887,38 @@ const {parsePaymentRequest} = require('invoices');
 
 // Decoded details of the payment request
 const requestDetails = parsePaymentRequest({request: 'paymentRequestString'});
+```
+
+### signPaidInvoiceProof
+
+Sign a BOLT 12 paid invoice proof
+
+Either a `secret` key to sign with or a `signature` over the unsigned proof
+`hash` is required
+
+    {
+      encoded: <Unsigned Paid Invoice Proof TLV Stream Hex String>
+      [secret]: <Payer Id Private Key Hex String>
+      [signature]: <Payer Id BIP 340 Signature Hex String>
+    }
+
+    @throws
+    <Error>
+
+    @returns
+    {
+      encoded: <Signed Paid Invoice Proof TLV Stream Hex String>
+      proof: <BOLT 12 Paid Invoice Proof String>
+    }
+
+Example:
+
+```node
+const {signPaidInvoiceProof} = require('invoices');
+
+// Get encoded from createPaidInvoiceProof, sign with the payer key
+const {proof} = signPaidInvoiceProof({
+  encoded: unsignedProofHex,
+  secret: payerPrivateKey,
+});
 ```

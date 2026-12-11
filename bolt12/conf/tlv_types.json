@@ -28,6 +28,14 @@
     "paths": "16",
     "quantity_max": "20"
   },
+  "proof": {
+    "leaf_hashes": "1004",
+    "missing_hashes": "1003",
+    "note": "1005",
+    "omitted_tlvs": "1002",
+    "preimage": "1001",
+    "signature": "241"
+  },
   "request": {
     "amount": "82",
     "bip_353_name": "91",

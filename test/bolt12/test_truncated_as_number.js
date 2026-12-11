@@ -52,6 +52,53 @@ const tests = [
   },
 ];
 
+// From the BOLT 01 TLV test vectors: tu64 amount_msat encodings
+const validNumbers = [
+  {hex: '', number: '0'},
+  {hex: '01', number: '1'},
+  {hex: '0100', number: '256'},
+  {hex: '010000', number: '65536'},
+  {hex: '01000000', number: '16777216'},
+  {hex: '0100000000', number: '4294967296'},
+  {hex: '010000000000', number: '1099511627776'},
+  {hex: '01000000000000', number: '281474976710656'},
+  {hex: '0100000000000000', number: '72057594037927936'},
+];
+
+// From the BOLT 01 TLV test vectors: tu64 encodings that are not minimal
+const nonMinimal = [
+  '00',
+  '0001',
+  '000100',
+  '00010000',
+  '0001000000',
+  '000100000000',
+  '00010000000000',
+  '0001000000000000',
+];
+
+validNumbers.forEach(({hex, number}) => {
+  return tests.push({
+    args: {hex},
+    description: `BOLT 01 tu64 is decoded: ${number}`,
+    expected: {number},
+  });
+});
+
+nonMinimal.forEach(hex => {
+  return tests.push({
+    args: {hex},
+    description: `BOLT 01 tu64 that is not minimal is rejected: ${hex}`,
+    error: 'ExpectedMinimalEncodingOfTruncatedNumber',
+  });
+});
+
+tests.push({
+  args: {hex: 'ff'.repeat(9)},
+  description: 'BOLT 01 tu64 longer than its encoding length is rejected',
+  error: 'ExpectedTruncatedNumberWithinMaximumByteLength',
+});
+
 tests.forEach(({args, description, error, expected}) => {
   return test(description, (t, end) => {
     if (!!error) {

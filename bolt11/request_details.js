@@ -115,7 +115,8 @@ module.exports = ({destination, details, mtokens, network, timestamp}) => {
       sum.chain_addresses.push(n.chain_address);
     }
 
-    if (!!n.cltv_delta) {
+    // An explicit zero is used rather than the default, as lnd does
+    if (n.cltv_delta !== undefined) {
       sum.cltv_delta = n.cltv_delta;
     }
 
@@ -127,7 +128,8 @@ module.exports = ({destination, details, mtokens, network, timestamp}) => {
       sum.description_hash = n.description_hash;
     }
 
-    if (!!n.expiry_seconds) {
+    // An explicit zero expiry means the request expires when it is created
+    if (n.expiry_seconds !== undefined) {
       const expiresAt = (n.expiry_seconds * msPerSec) + timestamp;
 
       // Dates past the Date range cannot be represented as ISO 8601 strings

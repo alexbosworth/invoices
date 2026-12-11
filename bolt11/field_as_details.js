@@ -128,7 +128,7 @@ module.exports = ({code, network, words}) => {
     }
 
   case feature.expiry:
-    // Leading zero words are a non-minimal encoding
+    // Non-minimal is rejected as the spec SHOULD says, lnd accepts it
     if (hasLeadingZero(words)) {
       throw new Error('ExpectedMinimalExpiryEncodingInPaymentRequest');
     }
@@ -136,7 +136,7 @@ module.exports = ({code, network, words}) => {
     return {expiry_seconds: wordsAsNumber({words})};
 
   case feature.feature_bits:
-    // Leading zero words are a non-minimal encoding
+    // Non-minimal is rejected as the spec SHOULD says, lnd accepts it
     if (hasLeadingZero(words)) {
       throw new Error('ExpectedMinimalFeatureBitsEncodingInPaymentRequest');
     }
@@ -151,7 +151,7 @@ module.exports = ({code, network, words}) => {
     }
 
   case feature.min_final_cltv_expiry:
-    // Leading zero words are a non-minimal encoding
+    // Non-minimal is rejected as the spec SHOULD says, lnd accepts it
     if (hasLeadingZero(words)) {
       throw new Error('ExpectedMinimalCltvDeltaEncodingInPaymentRequest');
     }

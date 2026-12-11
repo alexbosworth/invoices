@@ -62,13 +62,13 @@ const tests = [
   },
   {
     args: {type: '1001'},
-    description: 'Types after the signature range are not in a range',
-    expected: {range: undefined},
+    description: 'Payer proof range starts after the signature range',
+    expected: {range: 'proof'},
   },
   {
     args: {type: '999999999'},
-    description: 'Types before the experimental ranges are not in a range',
-    expected: {range: undefined},
+    description: 'Payer proof range ends before the experimental ranges',
+    expected: {range: 'proof'},
   },
   {
     args: {type: '1000000000'},
