@@ -1,6 +1,6 @@
 # Versions
 
-## 6.4.0
+## 6.4.1
 
 - `createPaidInvoiceProof`: Add method to create a proof of invoice payment
     that reveals only chosen invoice fields
